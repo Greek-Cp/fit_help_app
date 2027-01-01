@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
    <application
-        android:label="fit_help_app"
+        android:label="FitHelp"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         
