@@ -1,146 +1,180 @@
-import 'package:fit_help_app/component/ComponentButton.dart';
-import 'package:fit_help_app/component/ComponentText.dart';
 import 'package:fit_help_app/controller/AkunController.dart';
+import 'package:fit_help_app/demo/demo_config.dart';
 import 'package:fit_help_app/page/BaseNav.dart';
 import 'package:fit_help_app/page/PageDaftar.dart';
 import 'package:fit_help_app/page/PageLogin.dart';
+import 'package:fit_help_app/theme/app_theme.dart';
 import 'package:fit_help_app/util/SharedPrefencesHelper.dart';
-import 'package:fit_help_app/util/list_color.dart';
-import 'package:fit_help_app/util/size.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 class PageIntro extends StatefulWidget {
-  static String? routeName = "/PageIntro";
+  static const String routeName = '/PageIntro';
+
+  const PageIntro({super.key});
+
   @override
-  State<PageIntro> createState() => _NamePageState();
+  State<PageIntro> createState() => _PageIntroState();
 }
 
-class _NamePageState extends State<PageIntro> {
-  bool? loggedIn = false;
+class _PageIntroState extends State<PageIntro> {
+  final AkunController _akunController = Get.find<AkunController>();
+
   @override
   void initState() {
     super.initState();
-    checkLoginStatus();
+    if (!kDemoMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkLoginStatus());
+    }
   }
 
-  void checkLoginStatus() async {
-    bool isLoggedIn = await SharedPreferencesHelper.isLoggedIn();
-    setState(() {
-      loggedIn = isLoggedIn;
-    });
+  Future<void> _checkLoginStatus() async {
+    final isLoggedIn = await SharedPreferencesHelper.isLoggedIn();
+    if (!mounted || !isLoggedIn) return;
+    await _akunController.loadAkun();
+    if (!mounted) return;
+    Get.offAllNamed(BaseNav.routeName);
   }
 
-  final AkunController akunController = Get.put(AkunController());
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
+    final topPad = MediaQuery.paddingOf(context).top;
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final heroImage =
+        kDemoMode ? 'assets/contoh/intro.jpg' : 'assets/gambar_halaman_awal.png';
 
-    if (loggedIn == true) {
-      print("telah login");
-
-      akunController.loadAkun();
-      Get.toNamed(BaseNav.routeName.toString());
-    } else {
-      print("belum login");
-    }
     return Scaffold(
-      body: ScreenUtilInit(
-        builder: (context, child) {
+      backgroundColor: AppColors.background,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final targetHeroHeight = (screenHeight * 0.56).clamp(320.0, 520.0);
+
           return SingleChildScrollView(
-            physics: AlwaysScrollableScrollPhysics(),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Card(
-                  elevation: 0,
-                  margin: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(60.r),
-                          bottomRight: Radius.circular(60.r))),
-                  color: Colors.white,
-                  child: Column(children: [
-                    Padding(
-                      padding: EdgeInsets.only(left: 20.h, top: 20.h),
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ComponentTextPrimaryDescriptionBold(
-                              teks: "FitHelp",
-                              size: SizeApp.SizeTextHeader.sp,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Foto mengisi ~60% atas dengan SafeArea atas terjaga.
+                    Container(
+                      color: AppColors.primarySoft,
+                      padding: EdgeInsets.only(top: topPad),
+                      child: SizedBox(
+                        height: (targetHeroHeight - topPad).clamp(260.0, 480.0),
+                        width: double.infinity,
+                        child: Image.asset(
+                          heroImage,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(
+                              Icons.child_care_outlined,
+                              size: 64,
+                              color: AppColors.primary,
                             ),
-                            Card(
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30.r)),
-                              child: Padding(
-                                padding: EdgeInsets.all(
-                                    (SizeApp.SizePaddingLeft - 0).h),
-                                child: ComponentTextPrimaryDescriptionBold(
-                                    teks: "Aplikasi Medis",
-                                    colorText: Colors.white,
-                                    size: SizeApp.SizeTextDescription.sp),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Bagian bawah bersih tanpa kotak menempel.
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.xl,
+                          AppSpacing.xl,
+                          AppSpacing.lg + bottomPad,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(
+                                        Icons.medical_services_outlined,
+                                        size: 16,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Text(
+                                      'FitHelp',
+                                      style: AppText.subtitle.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.accentYellow,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Klinik Anak',
+                                      style: AppText.micro.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                const Text(
+                                  'Tanya jawab stunting dan gizi anak',
+                                  style: AppText.display,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                const Text(
+                                  'Konsultasi tenang dengan dokter anak dan pantau tumbuh kembang si kecil dari rumah.',
+                                  style: AppText.bodyLarge,
+                                ),
+                              ],
+                            ),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.only(top: AppSpacing.xl),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ElevatedButton(
+                                    onPressed: () =>
+                                        Get.toNamed(PageLogin.routeName),
+                                    child: const Text('Masuk'),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  OutlinedButton(
+                                    onPressed: () =>
+                                        Get.toNamed(PageDaftar.routeName),
+                                    child: const Text('Daftar'),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    Image.asset(
-                      "assets/img_7.png",
-                      width: 270.w,
-                      fit: BoxFit.cover,
-                    )
-                  ]),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Column(
-                    children: [
-                      Align(
-                          alignment: Alignment.center,
-                          child: Column(
-                            children: [
-                              ComponentTextPrimaryTittleBold(
-                                teks: "Tanya Jawab",
-                                size: SizeApp.SizeTextHeader.sp,
-                                colorText: Colors.white,
-                              ),
-                              SizedBox(
-                                width: 230.w,
-                                child: ComponentTextPrimaryTittleRegular(
-                                  teks: "seputar stunting dan kesehatan anak",
-                                  colorText: Colors.white,
-                                  size: (SizeApp.SizeTextDescription + 5).sp,
-                                  textALign: TextAlign.center,
-                                ),
-                              )
-                            ],
-                          )),
-                      SizedBox(
-                        height: 10.h,
-                      ),
-                      ComponentButtonPrimaryWithFunction(
-                        "Masuk",
-                        () => {
-                          Get.toNamed(PageLogin.routeName.toString()),
-                        },
-                        colorText: ColorApp.primary,
-                      ),
-                      SizedBox(
-                        height: 10.h,
-                      ),
-                      ComponentButtonPrimaryOutlineWithFunction("Daftar",
-                          () => {Get.toNamed(PageDaftar.routeName.toString())})
-                    ],
-                  ),
-                )
-              ],
+              ),
             ),
           );
         },
