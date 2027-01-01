@@ -1,168 +1,281 @@
-import 'package:fit_help_app/component/ComponentText.dart';
 import 'package:fit_help_app/controller/DokterController.dart';
+import 'package:fit_help_app/data/app_content.dart';
+import 'package:fit_help_app/demo/demo_config.dart';
+import 'package:fit_help_app/demo/demo_data.dart';
+import 'package:fit_help_app/model/app_models.dart';
 import 'package:fit_help_app/page/PageCariDokterAnak.dart';
 import 'package:fit_help_app/page/nav/PageChat.dart';
-import 'package:fit_help_app/util/list_color.dart';
-import 'package:fit_help_app/util/size.dart';
+import 'package:fit_help_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 class PageListChat extends StatefulWidget {
-  static String? routeName = "/PageListChat";
+  static const String routeName = '/PageListChat';
+
+  const PageListChat({super.key});
+
   @override
   State<PageListChat> createState() => _PageListChatState();
 }
 
 class _PageListChatState extends State<PageListChat> {
-  List<ProfileDoctor> doctors = [
-    ProfileDoctor('dr. Klara Yuliarti, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_1.png', null),
-    ProfileDoctor('dr. Rifan Fauzie, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_2.png', null),
-    ProfileDoctor('dr. Dimple Gobind Nagrani, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_3.png', null),
-    ProfileDoctor('dr. Adila Nurhadiya, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_4.png', null),
-    ProfileDoctor('dr. Anne Dian Rachmawati, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_5.png', null),
-    ProfileDoctor('dr. Dicky Santosa, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_6.png', null),
-    ProfileDoctor('dr. Chandni P. Daryanani, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_7.png', null),
-    ProfileDoctor('dr. Diah Asri Wulandari, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_8.png', null),
-    ProfileDoctor('dr. Aris Primadi, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_9.png', null),
-    ProfileDoctor('dr. Dinna Meinardaniawati, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_10.png', null),
-    ProfileDoctor('dr. Almira Aliyannissa, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_11.png', null),
-  ];
-  final DoctorController doctorController = Get.put(DoctorController());
+  final DoctorController _doctorController = Get.find<DoctorController>();
 
-  Widget itemSearchDoctor(
-      {String? idDoctor,
-      String? nameDoctor,
-      String? job,
-      String? gambarProfile}) {
-    return Card(
-      color: Colors.white,
-      elevation: 10,
-      child: Padding(
-        padding: EdgeInsets.all(10.0),
-        child: Row(children: [
-          CircleAvatar(
-            backgroundImage: AssetImage(gambarProfile.toString()),
+  List<ChatThread> _buildThreads() {
+    if (kDemoMode) {
+      return DemoData.threads;
+    }
+    return AppContent.doctors.map((doctor) {
+      final doctorName = doctor.namaDokter ?? 'Dokter';
+      return ChatThread(
+        doctor: doctor,
+        messages: [
+          ChatMessage(
+            text: 'Mulai konsultasi dengan $doctorName.',
+            sender: 'Dokter',
+            time: DateTime.now(),
           ),
-          SizedBox(
-            width: 10.w,
-          ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              ComponentTextPrimaryTittleBold(
-                teks: "${nameDoctor}",
-              ),
-              ComponentTextPrimaryTittleRegular(
-                teks: "${job}",
-              ),
-              Card(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30)),
-                color: Colors.white,
-                elevation: 0,
-                child: Row(children: [
-                  // ignore: prefer_const_constructors
-                  Padding(
-                    padding: EdgeInsets.only(left: 0, right: 5),
-                    child: CircleAvatar(
-                      radius: 5,
-                      backgroundColor: Colors.green,
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.only(right: 10),
-                    child: ComponentTextPrimaryDescriptionRegular(
-                      teks: "Online",
-                    ),
-                  )
-                ]),
-              ),
-            ],
-          )
-        ]),
-      ),
-    );
+        ],
+      );
+    }).toList(growable: false);
+  }
+
+  String _formatThreadTime(DateTime time) {
+    final now = kDemoMode ? kDemoNow : DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final msgDay = DateTime(time.year, time.month, time.day);
+    final diff = today.difference(msgDay).inDays;
+    if (diff == 0) {
+      final hh = time.hour.toString().padLeft(2, '0');
+      final mm = time.minute.toString().padLeft(2, '0');
+      return '$hh:$mm';
+    }
+    if (diff == 1) return 'Kemarin';
+    const bulan = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return '${time.day} ${bulan[time.month - 1]}';
   }
 
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
+    final threads = _buildThreads();
 
     return Scaffold(
-      body: ScreenUtilInit(
-        builder: (context, child) {
-          return ListView(
-            shrinkWrap: true,
-            children: [
-              SizedBox(
-                height: 30,
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.sm,
               ),
-              Padding(
-                padding: EdgeInsets.only(left: 30),
-                child: ComponentTextPrimaryDescriptionBold(
-                  teks: "Chat Saya",
-                  size: SizeApp.SizeTextHeader.sp,
-                  colorText: Colors.white,
-                  textAlign: TextAlign.start,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Pesan', style: AppText.title),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Percakapan dengan dokter anak',
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Mulai konsultasi baru',
+                    constraints: const BoxConstraints(
+                      minWidth: AppSpacing.minTouch,
+                      minHeight: AppSpacing.minTouch,
+                    ),
+                    onPressed: () => Get.toNamed(PageCariDokter.routeName),
+                    icon: const Icon(
+                      Icons.edit_square,
+                      color: AppColors.primary,
+                      size: 22,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+                itemCount: threads.length,
+                separatorBuilder: (_, __) => const Divider(
+                  height: 1,
+                  indent: 80,
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.only(left: 30, bottom: 20),
-                child: ComponentTextPrimaryDescriptionRegular(
-                  teks: "chat dengan dokter",
-                  size: SizeApp.SizeTextDescription.sp,
-                  colorText: Colors.white,
-                  textAlign: TextAlign.start,
-                ),
-              ),
-              Expanded(
-                child: Card(
-                    margin: EdgeInsets.zero,
-                    color: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20.r)),
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      physics: PageScrollPhysics(),
-                      itemCount: doctors.length,
-                      itemBuilder: (context, index) {
-                        ProfileDoctor doctor = doctors[index];
-                        return GestureDetector(
-                          onTap: () {
-                            doctorController.setProfileDoctor(
-                                doctors[index].namaDokter.toString(),
-                                "Dokter Spesialis Anak",
-                                doctors[index].gambarDokter.toString(),
-                                true);
-                            Get.toNamed(PageChat.routeName.toString());
-                          },
-                          child: itemSearchDoctor(
-                              idDoctor:
-                                  '', // Provide the appropriate idDoctor value if needed
-                              nameDoctor: doctor.namaDokter,
-                              job: doctor.jobDokter,
-                              gambarProfile: doctor.gambarDokter),
-                        );
+                itemBuilder: (context, index) {
+                  final thread = threads[index];
+                  final doctor = thread.doctor;
+                  final last = thread.lastMessage;
+                  final isOnline = doctor.statusOnline == true;
+
+                  return Material(
+                    color: AppColors.surface,
+                    child: InkWell(
+                      onTap: () {
+                        _doctorController.setDoctor(doctor);
+                        Get.toNamed(PageChat.routeName);
                       },
-                    )),
-              )
-            ],
-          );
-        },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Stack(
+                              children: [
+                                ClipOval(
+                                  child: SizedBox(
+                                    width: 52,
+                                    height: 52,
+                                    child: Image.asset(
+                                      doctor.gambarDokter ?? '',
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        color: AppColors.primarySoft,
+                                        child: const Icon(
+                                          Icons.person_outline,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (isOnline)
+                                  Positioned(
+                                    right: 1,
+                                    bottom: 1,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.online,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: AppColors.surface,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          doctor.namaDokter ?? '',
+                                          style: AppText.bodyStrong.copyWith(
+                                            fontSize: 14,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      if (last != null)
+                                        Text(
+                                          _formatThreadTime(last.time),
+                                          style: AppText.micro.copyWith(
+                                            color: thread.unreadCount > 0
+                                                ? AppColors.primary
+                                                : AppColors.textMuted,
+                                            fontWeight: thread.unreadCount > 0
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          last?.text ?? '',
+                                          style: AppText.caption.copyWith(
+                                            color: thread.unreadCount > 0
+                                                ? AppColors.textPrimary
+                                                : AppColors.textSecondary,
+                                            fontWeight: thread.unreadCount > 0
+                                                ? FontWeight.w500
+                                                : FontWeight.w400,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (thread.unreadCount > 0) ...[
+                                        const SizedBox(width: AppSpacing.xs),
+                                        Container(
+                                          constraints: const BoxConstraints(
+                                            minWidth: 20,
+                                            minHeight: 20,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                          ),
+                                          alignment: Alignment.center,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.accentYellow,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Text(
+                                            thread.unreadCount.toString(),
+                                            style: const TextStyle(
+                                              fontFamily: AppText.fontFamily,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.accentYellowInk,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
