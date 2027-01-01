@@ -1,194 +1,283 @@
-import 'package:fit_help_app/component/ComponentText.dart';
+import 'package:fit_help_app/component/app_widgets.dart';
 import 'package:fit_help_app/controller/AkunController.dart';
-import 'package:fit_help_app/page/PageCariDokterAnak.dart';
+import 'package:fit_help_app/demo/demo_config.dart';
 import 'package:fit_help_app/page/PageDetailAkunSaya.dart';
+import 'package:fit_help_app/page/PageGantiSandi.dart';
 import 'package:fit_help_app/page/PageIntro.dart';
-import 'package:fit_help_app/page/PageLogin.dart';
+import 'package:fit_help_app/theme/app_theme.dart';
 import 'package:fit_help_app/util/SharedPrefencesHelper.dart';
-import 'package:fit_help_app/util/list_color.dart';
-import 'package:fit_help_app/util/size.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_profile_picture/flutter_profile_picture.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
-class PageAkunSaya extends StatefulWidget {
-  static String? routeName = "/PageAkunSaya";
-  @override
-  State<PageAkunSaya> createState() => _PageAkunSayaState();
-}
+class PageAkunSaya extends StatelessWidget {
+  static const String routeName = '/PageAkunSaya';
 
-class _PageAkunSayaState extends State<PageAkunSaya> {
-  final AkunController akunController = Get.put(AkunController());
+  const PageAkunSaya({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    // TODO: implement build
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: ScreenUtilInit(
-        builder: (context, child) {
-          return SafeArea(
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Card(
-                  margin: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(15.r),
-                          bottomRight: Radius.circular(15.r))),
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                        left: 10, right: 10, top: 40, bottom: 30),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 15,
-                        ),
-                        ProfilePicture(
-                          name: akunController.akun.value.namaLengkap,
-                          radius: 29,
-                          fontsize: 35.sp,
-                          random: true,
-                          count: 2,
-                        ),
-                        SizedBox(
-                          width: 30,
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ComponentTextPrimaryTittleBold(
-                              teks: akunController.akun.value.namaLengkap
-                                  .toString(),
-                              size: SizeApp.SizeTextHeader.sp,
-                              colorText: Colors.white,
-                            ),
-                            ComponentTextPrimaryDescriptionRegular(
-                              teks: akunController.akun.value.alamat.toString(),
-                              size: SizeApp.SizeTextButton.sp,
-                              colorText: Colors.white,
-                            )
-                          ],
-                        )
-                      ],
+                const Text('Keluar dari akun?', style: AppText.sectionTitle),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  kDemoMode
+                      ? 'Anda akan kembali ke halaman awal mode contoh.'
+                      : 'Anda perlu masuk kembali untuk melihat riwayat konsultasi.',
+                  style: AppText.body.copyWith(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.danger,
+                  ),
+                  child: const Text('Keluar'),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    side: const BorderSide(
+                      color: AppColors.borderStrong,
+                      width: 1,
                     ),
                   ),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(left: 15.w, right: 15.w, top: 15.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ComponentTextPrimaryDescriptionBold(
-                        teks: "Akun Saya",
-                        size: SizeApp.SizeTextHeader.sp,
-                        textAlign: TextAlign.start,
-                      ),
-                      SizedBox(
-                        height: 15.h,
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Get.toNamed(PageDetailAkunSaya.routeName.toString());
-                        },
-                        child: Card(
-                          color: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15.r)),
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                                top: 10, left: 10, right: 10, bottom: 10),
-                            child: Row(children: [
-                              Icon(
-                                Icons.person,
-                                size: 50,
-                              ),
-                              ComponentTextPrimaryDescriptionBold(
-                                teks: "Akun Anda",
-                                size: SizeApp.SizeTextButton.sp,
-                              ),
-                              Expanded(child: Container()),
-                              Icon(
-                                Icons.arrow_right,
-                                color: Colors.black,
-                              ),
-                              SizedBox(
-                                width: 30,
-                              )
-                            ]),
-                          ),
-                        ),
-                      ),
-                      // Card(
-                      //   color: Colors.white,
-                      //   shape: RoundedRectangleBorder(
-                      //       borderRadius: BorderRadius.circular(15.r)),
-                      //   child: Padding(
-                      //     padding: EdgeInsets.only(
-                      //         top: 10, left: 10, right: 10, bottom: 10),
-                      //     child: Row(children: [
-                      //       Icon(
-                      //         Icons.info,
-                      //         size: 50,
-                      //       ),
-                      //       ComponentTextPrimaryDescriptionBold(
-                      //         teks: "Tentang Aplikasi",
-                      //         size: SizeApp.SizeTextButton.sp,
-                      //       ),
-                      //       Expanded(child: Container()),
-                      //       Icon(
-                      //         Icons.arrow_right,
-                      //         color: Colors.black,
-                      //       ),
-                      //       SizedBox(
-                      //         width: 30,
-                      //       )
-                      //     ]),
-                      //   ),
-                      // ),
-                      GestureDetector(
-                        onTap: () {
-                          SharedPreferencesHelper.setLoggedIn(false);
-                          Get.offAndToNamed(PageLogin.routeName.toString());
-                        },
-                        child: Card(
-                          color: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15.r)),
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                                top: 10, left: 10, right: 10, bottom: 10),
-                            child: Row(children: [
-                              Icon(
-                                Icons.logout_outlined,
-                                size: 50,
-                              ),
-                              ComponentTextPrimaryDescriptionBold(
-                                teks: "Keluar Akun",
-                                size: SizeApp.SizeTextButton.sp,
-                              ),
-                              Expanded(child: Container()),
-                              Icon(
-                                Icons.arrow_right,
-                                color: Colors.black,
-                              ),
-                              SizedBox(
-                                width: 30,
-                              )
-                            ]),
-                          ),
-                        ),
-                      )
-                    ],
-                  ),
+                  child: const Text('Batal'),
                 ),
               ],
             ),
+          ),
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+    final akunController = Get.find<AkunController>();
+    await SharedPreferencesHelper.setLoggedIn(false);
+    if (!kDemoMode) {
+      await akunController.clearAkun();
+    }
+    Get.offAllNamed(PageIntro.routeName);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AkunController akunController = Get.find<AkunController>();
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Obx(() {
+          final user = akunController.akun.value;
+          final displayName =
+              user.namaLengkap.isNotEmpty ? user.namaLengkap : 'Pengguna';
+          final displayEmail =
+              user.email.isNotEmpty ? user.email : 'Belum ada email';
+          final displayAddress = user.alamat.isNotEmpty ? user.alamat : '-';
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.xxl,
+            ),
+            children: [
+              const Text('Akun', style: AppText.title),
+              const SizedBox(height: AppSpacing.md),
+
+              // Ringkasan profil bersih.
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.border, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    InitialsAvatar(name: displayName, size: 60),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            style: AppText.sectionTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            displayEmail,
+                            style: AppText.caption,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 14,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  displayAddress,
+                                  style: AppText.micro,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+
+              Text(
+                'Pengaturan akun',
+                style: AppText.label.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.border, width: 1),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _AccountMenuRow(
+                      icon: Icons.person_outline,
+                      title: 'Detail Akun',
+                      subtitle: 'Nama, telepon, email, dan alamat',
+                      onTap: () => Get.toNamed(PageDetailAkunSaya.routeName),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    _AccountMenuRow(
+                      icon: Icons.lock_outline,
+                      title: 'Ganti Sandi',
+                      subtitle: 'Perbarui kata sandi akun Anda',
+                      onTap: () => Get.toNamed(PageGantiSandi.routeName),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.border, width: 1),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: _AccountMenuRow(
+                  icon: Icons.logout_outlined,
+                  title: 'Keluar Akun',
+                  iconColor: AppColors.danger,
+                  titleColor: AppColors.danger,
+                  showChevron: false,
+                  onTap: () => _confirmLogout(context),
+                ),
+              ),
+            ],
           );
-        },
+        }),
+      ),
+    );
+  }
+}
+
+class _AccountMenuRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color iconColor;
+  final Color titleColor;
+  final bool showChevron;
+  final VoidCallback onTap;
+
+  const _AccountMenuRow({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.iconColor = AppColors.primary,
+    this.titleColor = AppColors.textPrimary,
+    this.showChevron = true,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Icon(icon, color: iconColor, size: 22),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppText.bodyStrong.copyWith(color: titleColor),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(subtitle!, style: AppText.micro),
+                      ],
+                    ],
+                  ),
+                ),
+                if (showChevron)
+                  const Icon(
+                    Icons.chevron_right_outlined,
+                    color: AppColors.textMuted,
+                    size: 22,
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

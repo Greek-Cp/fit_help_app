@@ -1,222 +1,181 @@
-import 'dart:math';
-
-import 'package:fit_help_app/component/ComponentText.dart';
-import 'package:fit_help_app/page/BaseNav.dart';
-import 'package:fit_help_app/util/list_color.dart';
-import 'package:fit_help_app/util/size.dart';
+import 'package:fit_help_app/component/app_widgets.dart';
+import 'package:fit_help_app/data/app_content.dart';
+import 'package:fit_help_app/model/app_models.dart';
+import 'package:fit_help_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class PageInformasiGiziBuruk extends StatefulWidget {
-  static String? routeName = "/PageInformasiGiziBuruk";
-  @override
-  State<PageInformasiGiziBuruk> createState() => _PageInformasiGiziBurukState();
-}
+/// Tampilan daftar artikel bersama untuk halaman Gizi Buruk dan Stunting.
+class ArticleListScaffold extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<ArtikelInformasi> articles;
 
-class ArtikelInformasi {
-  String? namaArtikel;
-  String? sumberArtikel;
-  String? gambarArtikel;
-  String? urlArtikel;
-  ArtikelInformasi(this.namaArtikel, this.sumberArtikel, this.gambarArtikel,
-      this.urlArtikel);
-}
+  const ArticleListScaffold({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.articles,
+  });
 
-class _PageInformasiGiziBurukState extends State<PageInformasiGiziBuruk> {
-  Future<void> _launchUrl(String? url) async {
-    if (!await launchUrl(Uri.parse(url.toString()))) {
-      throw Exception('Could not launch $url');
+  Future<void> _openUrl(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      showAppMessage(
+        context,
+        'Tidak dapat membuka tautan artikel.',
+        isError: true,
+      );
     }
   }
 
-  Widget cardInformasi(ArtikelInformasi artikelInformasi) {
-    return GestureDetector(
-      onTap: () {
-        _launchUrl(artikelInformasi.urlArtikel);
-      },
-      child: Card(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
-        color: Colors.white,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(15.r),
-              child: Image.asset(
-                artikelInformasi.gambarArtikel.toString(),
-                width: 90,
-                height: 90,
-                fit: BoxFit.cover,
+            FitHelpPageHeader(
+              title: title,
+              subtitle: subtitle,
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                ),
+                itemCount: articles.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.md),
+                itemBuilder: (context, index) {
+                  final artikel = articles[index];
+                  return _ArticleCard(
+                    artikel: artikel,
+                    onTap: () => _openUrl(context, artikel.urlArtikel),
+                  );
+                },
               ),
-            ),
-            SizedBox(
-              width: 30,
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 230,
-                  child: Text("${artikelInformasi.namaArtikel}",
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 10.sp, fontWeight: FontWeight.bold)),
-                ),
-                ComponentTextPrimaryDescriptionRegular(
-                  teks: "${artikelInformasi.sumberArtikel}",
-                  size: SizeApp.SizeTextButton.sp,
-                ),
-                Card(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30.r)),
-                  child: Padding(
-                    padding: EdgeInsets.only(left: 10, right: 10),
-                    child: ComponentTextPrimaryDescriptionRegular(
-                      teks: "Baca selengkapnya",
-                      size: SizeApp.SizeTextButton.sp,
-                      colorText: Colors.white,
-                    ),
-                  ),
-                )
-              ],
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  List<ArtikelInformasi> listArtikelInformasi = [
-    ArtikelInformasi(
-      'Gizi Buruk - Gejala, penyebab dan dan mengobati',
-      'AloDokter',
-      'assets/giziburuk_1.jpg',
-      'https://www.alodokter.com/gizi-buruk',
-    ),
-    ArtikelInformasi(
-      'Gizi Buruk pada Anak: Jenis dan Penanganannya Sesuai...',
-      'HelloSehat',
-      'assets/giziburuk_2.png',
-      'https://hellosehat.com/parenting/kesehatan-anak/gizi-buruk-pada-anak/',
-    ),
-    ArtikelInformasi(
-      'Gizi Buruk | Tanda dan Gejala, Penyebab, Cara...',
-      'SehatQ',
-      'assets/giziburuk_3.png',
-      'https://www.sehatq.com/penyakit/gizi-buruk',
-    ),
-    ArtikelInformasi(
-      'Gizi Buruk - Penyebab, Gejala, Pengobatan - KlikDokter',
-      'KlikDokter',
-      'assets/giziburuk_4.png',
-      'https://www.klikdokter.com/penyakit/masalah-metabolik/gizi-buruk',
-    ),
-    ArtikelInformasi(
-      'Serupa Tapi Tak Sama, Kenali Beda Stunting dan Gizi Buruk',
-      'Indonesia Baik',
-      'assets/giziburuk_5.png',
-      'https://indonesiabaik.id/infografis/serupa-tapi-tak-sama-kenali-beda-stunting-dan-gizi-buruk',
-    ),
-    ArtikelInformasi(
-      'Serupa Tapi Tak Sama, Kenali Beda Stunting dan Gizi Buruk',
-      'stikeshb',
-      'assets/giziburuk_6.png',
-      'https://stikeshb.ac.id/pengertian-gizi-buruk-dan-tanda/',
-    ),
-    ArtikelInformasi(
-      'Tanda-tanda Balita Gizi Buruk, Penyebab dan Cara',
-      'Primaya Hospital',
-      'assets/giziburuk_7.png',
-      'https://primayahospital.com/anak/balita-gizi-buruk/',
-    ),
-    ArtikelInformasi(
-      'judul',
-      'HaloDoc',
-      'assets/giziburuk_8.png',
-      'https://www.halodoc.com/artikel/ibu-kenali-faktor-penyebab-anak-mengalami-gizi-buruk',
-    ),
-    ArtikelInformasi(
-      'Gizi Buruk, Waspadai Busung Lapar dan Stunting pada',
-      'Orami',
-      'assets/giziburuk_9.png',
-      'https://www.orami.co.id/magazine/gizi-buruk',
-    ),
-    ArtikelInformasi(
-      'Gizi Buruk Balita: Jenis dan Cara Mengobatinya',
-      'theasianparent',
-      'assets/giziburuk_10.png',
-      'https://id.theasianparent.com/gizi-buruk-balita',
-    ),
-    ArtikelInformasi(
-      'Apa itu Gizi Buruk, Tanda, dan Gejalanya',
-      'rsbudimedika',
-      'assets/giziburuk_11.png',
-      'https://www.rsbudimedika.com/gejala-gizi-buruk/',
-    ),
-    ArtikelInformasi(
-      'Ciri Gizi Buruk Pada Anak - Hermina Hospitals',
-      'Hermina Hospital',
-      'assets/giziburuk_12.png',
-      'https://herminahospitals.com/id/articles/ciri-gizi-buruk-pada-anak.html',
-    ),
-    ArtikelInformasi(
-      'Gizi | UNICEF Indonesia',
-      'unicef',
-      'assets/giziburuk_13.png',
-      'https://www.unicef.org/indonesia/id/gizi',
-    ),
-  ];
+class _ArticleCard extends StatelessWidget {
+  final ArtikelInformasi artikel;
+  final VoidCallback onTap;
+
+  const _ArticleCard({
+    required this.artikel,
+    required this.onTap,
+  });
+
   @override
   Widget build(BuildContext context) {
-    listArtikelInformasi.shuffle(Random());
-    // TODO: implement build
-    return Scaffold(
-      backgroundColor: ColorApp.primary,
-      body: ScreenUtilInit(
-        builder: (context, child) {
-          return SafeArea(
-            child: ListView(
-              physics: PageScrollPhysics(),
-              shrinkWrap: true,
-              children: [
-                Row(
-                  children: [
-                    IconButton(
-                        onPressed: () {
-                          Get.offAndToNamed(BaseNav.routeName.toString());
-                        },
-                        icon: Icon(
-                          Icons.arrow_back,
-                          color: Colors.white,
-                        )),
-                    ComponentTextPrimaryTittleBold(
-                      teks: "Informasi Gizi Buruk ",
-                      size: SizeApp.SizeTextHeader.sp,
-                      colorText: Colors.white,
-                    ),
-                  ],
-                ),
-                SizedBox(
-                  height: 15,
-                ),
-                ListView.builder(
-                  physics: PageScrollPhysics(),
-                  shrinkWrap: true,
-                  itemCount: listArtikelInformasi.length,
-                  itemBuilder: (context, index) {
-                    print("${listArtikelInformasi[index].gambarArtikel}");
-                    return cardInformasi(listArtikelInformasi[index]);
-                  },
-                )
-              ],
-            ),
-          );
-        },
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: const BorderSide(color: AppColors.border, width: 1),
       ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 4 / 3,
+              child: Image.asset(
+                artikel.gambarArtikel,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.surfaceSubtle,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.article_outlined,
+                    size: 40,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    artikel.namaArtikel,
+                    style: AppText.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          artikel.sumberArtikel,
+                          style: AppText.caption.copyWith(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Baca',
+                            style: AppText.caption.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.open_in_new_outlined,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PageInformasiGiziBuruk extends StatelessWidget {
+  static const String routeName = '/PageInformasiGiziBuruk';
+
+  const PageInformasiGiziBuruk({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ArticleListScaffold(
+      title: 'Informasi Gizi Buruk',
+      subtitle: 'Kumpulan referensi tepercaya untuk orang tua',
+      articles: AppContent.artikelGiziBuruk,
     );
   }
 }
