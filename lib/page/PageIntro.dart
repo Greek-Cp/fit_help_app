@@ -38,7 +38,6 @@ class _PageIntroState extends State<PageIntro> {
 
   @override
   Widget build(BuildContext context) {
-    final topPad = MediaQuery.paddingOf(context).top;
     final bottomPad = MediaQuery.paddingOf(context).bottom;
     final screenHeight = MediaQuery.sizeOf(context).height;
     final heroImage =
@@ -57,12 +56,11 @@ class _PageIntroState extends State<PageIntro> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Foto mengisi ~60% atas dengan SafeArea atas terjaga.
+                    // Foto mengisi ~60% atas dan menembus di belakang bilah status.
                     Container(
                       color: AppColors.primarySoft,
-                      padding: EdgeInsets.only(top: topPad),
                       child: SizedBox(
-                        height: (targetHeroHeight - topPad).clamp(260.0, 480.0),
+                        height: targetHeroHeight.clamp(300.0, 520.0),
                         width: double.infinity,
                         child: Image.asset(
                           heroImage,
