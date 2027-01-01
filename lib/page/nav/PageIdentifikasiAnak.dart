@@ -1,385 +1,329 @@
-import 'package:fit_help_app/component/ComponentButton.dart';
-import 'package:fit_help_app/component/ComponentText.dart';
-import 'package:fit_help_app/page/BaseNav.dart';
-import 'package:fit_help_app/page/nav/PageIdentifikasiAnak.dart';
-import 'package:fit_help_app/page/nav/PageInformasiStunting.dart';
-import 'package:fit_help_app/util/list_color.dart';
-import 'package:fit_help_app/util/size.dart';
+import 'package:fit_help_app/component/app_widgets.dart';
+import 'package:fit_help_app/controller/DokterController.dart';
+import 'package:fit_help_app/data/app_content.dart';
+import 'package:fit_help_app/demo/demo_config.dart';
+import 'package:fit_help_app/model/app_models.dart';
+import 'package:fit_help_app/page/nav/PageHasilKuis.dart';
+import 'package:fit_help_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
-class PageIdentifikasAnakStunting extends StatefulWidget {
-  static String? routeName = "/PageIdentifikasAnakStunting";
+/// Komponen kuis bersama untuk skrining Stunting dan Gizi Buruk.
+class QuizScaffold extends StatefulWidget {
+  final QuizType quizType;
+  final String title;
+  final String subtitle;
+  final List<SoalData> questions;
+
+  const QuizScaffold({
+    super.key,
+    required this.quizType,
+    required this.title,
+    required this.subtitle,
+    required this.questions,
+  });
+
   @override
-  State<PageIdentifikasAnakStunting> createState() =>
-      _PageIdentifikasAnakStuntingState();
+  State<QuizScaffold> createState() => _QuizScaffoldState();
 }
 
-class SoalData {
-  String? teksSoal;
-  List<String>? listJawaban;
-  String? jawabanUser;
-  SoalData(this.teksSoal, this.listJawaban, this.jawabanUser);
-}
-
-class _PageIdentifikasAnakStuntingState
-    extends State<PageIdentifikasAnakStunting> {
-  List<SoalData> listSoal = [];
+class _QuizScaffoldState extends State<QuizScaffold> {
+  final DoctorController _doctorController = Get.find<DoctorController>();
+  late final List<SoalData> _soal;
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    listSoal = [
-      SoalData(
-        "Apakah anak usia satu tahun memiliki pertumbuhan tulang yang tertunda?",
-        [
-          "a) Ya, pertumbuhan tulang anak tersebut tertunda.",
-          "b) Tidak, pertumbuhan tulang anak tersebut normal.",
-          "c) Tidak yakin/tidak bisa diketahui."
-        ],
-        "",
-      ),
-      SoalData(
-        "Apakah berat badan anak tersebut rendah dibandingkan dengan anak seusianya?",
-        [
-          "a) Ya, berat badan anak tersebut rendah.",
-          "b) Tidak, berat badan anak tersebut normal.",
-          "c) Tidak yakin/tidak bisa diketahui."
-        ],
-        "",
-      ),
-      SoalData(
-        "Apakah sang anak berbadan lebih pendek dari anak seusianya?",
-        [
-          "a) Ya, anak tersebut lebih pendek dari anak seusianya.",
-          "b) Tidak, anak tersebut memiliki tinggi badan yang normal.",
-          "c) Tidak yakin/tidak bisa diketahui."
-        ],
-        "",
-      ),
-      SoalData(
-        "Apakah proporsi tubuh anak tersebut cenderung normal tapi tampak lebih muda/kecil untuk seusianya?",
-        [
-          "a) Ya, proporsi tubuh anak tersebut tampak lebih muda/kecil.",
-          "b) Tidak, proporsi tubuh anak tersebut sesuai dengan usianya.",
-          "c) Tidak yakin/tidak bisa diketahui."
-        ],
-        "",
-      ),
-    ];
+    _soal = widget.questions;
+    // Pada mode contoh, isi 2 jawaban awal agar tampilan kemajuan langsung terlihat.
+    if (kDemoMode && _soal.length >= 3) {
+      _soal[0].jawabanUser = _soal[0].listJawaban[0];
+      _soal[1].jawabanUser = _soal[1].listJawaban[1];
+    }
   }
 
-  int countJawabanA = 0;
-  String jawabanUser = "";
+  int get _answeredCount =>
+      _soal.where((item) => (item.jawabanUser ?? '').isNotEmpty).length;
+
+  int get _currentStep {
+    final next = _answeredCount + 1;
+    return next > _soal.length ? _soal.length : next;
+  }
+
+  void _submitQuiz() {
+    if (_answeredCount < _soal.length) {
+      showAppMessage(
+        context,
+        'Mohon jawab semua pertanyaan ($_answeredCount dari ${_soal.length} terjawab).',
+        isError: true,
+      );
+      return;
+    }
+
+    int scoreYa = 0;
+    for (final item in _soal) {
+      if (item.jawabanUser == item.listJawaban.first) {
+        scoreYa += 1;
+      }
+    }
+
+    final result = QuizResult(
+      type: widget.quizType,
+      scoreYa: scoreYa,
+      totalSoal: _soal.length,
+    );
+    _doctorController.setQuizResult(result);
+    Get.toNamed(PageHasilKuis.routeName);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
+    final total = _soal.length;
+    final answered = _answeredCount;
+    final progress = total == 0 ? 0.0 : answered / total;
 
     return Scaffold(
-      body: ScreenUtilInit(
-        builder: (context, child) {
-          return ListView(
-            shrinkWrap: true,
-            children: [
-              Align(
-                  alignment: Alignment.topLeft,
-                  child: IconButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      icon: Icon(
-                        Icons.arrow_back,
-                        color: Colors.white,
-                      ))),
-              ComponentTextPrimaryTittleBold(
-                teks: "Identifikasi Anak Anda",
-                size: SizeApp.SizeTextHeader.sp,
-                colorText: Colors.white,
-                textAlign: TextAlign.center,
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            FitHelpPageHeader(
+              title: widget.title,
+              subtitle: widget.subtitle,
+            ),
+            // Indikator kemajuan jelas: "3 dari N".
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.sm,
               ),
-              ComponentTextPrimaryDescriptionRegular(
-                teks:
-                    "Jawab Pertanyaan Berikut ini untuk mengidentifikasi apakah anak anda terbebas dari Stunting dan Gizi buruk? ",
-                size: SizeApp.SizeTextButton.sp,
-                colorText: Colors.white,
-                textAlign: TextAlign.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        answered == total
+                            ? 'Semua pertanyaan terjawab'
+                            : 'Pertanyaan $_currentStep dari $total',
+                        style: AppText.label.copyWith(color: AppColors.primary),
+                      ),
+                      Text(
+                        '$answered/$total selesai',
+                        style: AppText.micro,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      backgroundColor: AppColors.border,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(
-                height: 30,
-              ),
-              Card(
-                margin: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(60.r),
-                        topRight: Radius.circular(60.r))),
-                color: Colors.white,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 60, left: 20, right: 20),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: listSoal.length,
-                    physics: PageScrollPhysics(),
-                    itemBuilder: (BuildContext context, int index) {
-                      return Column(
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                ),
+                itemCount: _soal.length + 1,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.md),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Container(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentYellowSoft,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(
+                          color: AppColors.accentYellowBorder,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            "Pertanyaan ${index + 1}:",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
+                          const Icon(
+                            Icons.info_outline,
+                            size: 18,
+                            color: AppColors.accentYellowInk,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              'Kuis ini hanya skrining awal untuk membantu orang tua mengenali tanda umum, bukan diagnosis medis.',
+                              style: AppText.caption.copyWith(
+                                color: AppColors.accentYellowInk,
+                              ),
                             ),
                           ),
-                          SizedBox(height: 8),
-                          Text(
-                            listSoal[index].teksSoal ?? "",
-                            style: TextStyle(
-                              fontSize: 16,
-                            ),
-                          ),
-                          SizedBox(height: 16),
-                          Column(
-                            children:
-                                listSoal[index].listJawaban?.map((jawaban) {
-                                      return RadioListTile<String>(
-                                        title: Text(jawaban),
-                                        value: jawaban,
-                                        groupValue: listSoal[index]
-                                            .jawabanUser
-                                            .toString(),
-                                        onChanged: (value) {
-                                          setState(() {
-                                            listSoal[index].jawabanUser = value;
-                                            print("value $value");
-                                          });
-                                        },
-                                      );
-                                    }).toList() ??
-                                    [],
-                          ),
-                          SizedBox(height: 16),
                         ],
-                      );
-                    },
+                      ),
+                    );
+                  }
+
+                  final soalIndex = index - 1;
+                  final soal = _soal[soalIndex];
+                  final isCurrent = soalIndex == _answeredCount;
+
+                  return Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(
+                        color: isCurrent
+                            ? AppColors.primaryBorder
+                            : AppColors.border,
+                        width: isCurrent ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pertanyaan ${soalIndex + 1} dari $total',
+                          style: AppText.micro.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(soal.teksSoal, style: AppText.bodyStrong),
+                        const SizedBox(height: AppSpacing.sm),
+                        ...soal.listJawaban.map((opsi) {
+                          final selected = soal.jawabanUser == opsi;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Material(
+                              color: selected
+                                  ? AppColors.primarySoft
+                                  : AppColors.background,
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.md),
+                                side: BorderSide(
+                                  color: selected
+                                      ? AppColors.primary
+                                      : AppColors.border,
+                                  width: selected ? 1.5 : 1,
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () =>
+                                    setState(() => soal.jawabanUser = opsi),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: AppSpacing.touchTarget,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: 12,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          selected
+                                              ? Icons.radio_button_checked
+                                              : Icons.radio_button_unchecked,
+                                          size: 20,
+                                          color: selected
+                                              ? AppColors.primary
+                                              : AppColors.textMuted,
+                                        ),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Expanded(
+                                          child: Text(
+                                            opsi,
+                                            style: AppText.body.copyWith(
+                                              color: selected
+                                                  ? AppColors.primaryDark
+                                                  : AppColors.textPrimary,
+                                              fontWeight: selected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            Container(
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(
+                  top: BorderSide(color: AppColors.border, width: 1),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _submitQuiz,
+                      child: Text(
+                        'Lihat hasil',
+                      ),
+                    ),
                   ),
                 ),
               ),
-              ComponentButtonPrimaryWithFunction(
-                "Cek Hasil",
-                () => {
-                  countJawabanA = 0,
-                  for (int i = 0; i < listSoal.length; i++)
-                    {
-                      jawabanUser = listSoal[i].jawabanUser!.substring(0, 1),
-                      if (jawabanUser == 'a') {countJawabanA += 1}
-                    },
-                  if (countJawabanA == listSoal.length)
-                    {
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: Text("Hasil Identifikasi Anak Anda"),
-                            content: Text("Terkena Stunting"),
-                            actions: [
-                              ElevatedButton(
-                                style: ButtonStyle(
-                                    backgroundColor: MaterialStatePropertyAll(
-                                        ColorApp.primary)),
-                                onPressed: () {
-                                  // Tambahkan logika untuk menghandle tombol "Informasi Terkait" di sini
-                                  Get.offAndToNamed(
-                                      BaseNav.routeName.toString());
-                                },
-                                child: Text(
-                                  "Informasi Terkait",
-                                  style: TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      )
-                    }
-                  else if (countJawabanA == listSoal.length - 1)
-                    {
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: Text("Hasil Identifikasi Anak Anda"),
-                            content: Text("Terkena Stunting"),
-                            actions: [
-                              ElevatedButton(
-                                style: ButtonStyle(
-                                    backgroundColor: MaterialStatePropertyAll(
-                                        ColorApp.primary)),
-                                onPressed: () {
-                                  Get.offAndToNamed(PageInformasiStunting
-                                      .routeName
-                                      .toString());
-                                },
-                                child: Text(
-                                  "Informasi Terkait",
-                                  style: TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      )
-                    }
-                  else if (countJawabanA == listSoal.length - 2)
-                    {
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: Text("Hasil Identifikasi Anak Anda"),
-                            content: Text("Terkena Stunting"),
-                            actions: [
-                              ElevatedButton(
-                                style: ButtonStyle(
-                                    backgroundColor: MaterialStatePropertyAll(
-                                        ColorApp.primary)),
-                                onPressed: () {
-                                  // Tambahkan logika untuk menghandle tombol "Informasi Terkait" di sini
-                                  Get.offAndToNamed(PageInformasiStunting
-                                      .routeName
-                                      .toString());
-                                },
-                                child: Text(
-                                  "Informasi Terkait",
-                                  style: TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      )
-                    }
-                  else if (countJawabanA == listSoal.length - 3)
-                    {
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: Text("Hasil Identifikasi Anak Anda"),
-                            content: Text("Anak Anda Tidak Stunting"),
-                            actions: [
-                              ElevatedButton(
-                                style: ButtonStyle(
-                                    backgroundColor: MaterialStatePropertyAll(
-                                        ColorApp.primary)),
-                                onPressed: () {
-                                  // Tambahkan logika untuk menghandle tombol "Informasi Terkait" di sini
-                                  Get.offAndToNamed(PageInformasiStunting
-                                      .routeName
-                                      .toString());
-                                },
-                                child: Text(
-                                  "Kembali",
-                                  style: TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      )
-                    }
-                  else if (countJawabanA == listSoal.length - 4)
-                    {
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: Text("Hasil Identifikasi Anak Anda"),
-                            content: Text("Anak Anda Tidak Stunting"),
-                            actions: [
-                              ElevatedButton(
-                                style: ButtonStyle(
-                                    backgroundColor: MaterialStatePropertyAll(
-                                        ColorApp.primary)),
-                                onPressed: () {
-                                  // Tambahkan logika untuk menghandle tombol "Informasi Terkait" di sini
-                                  Get.offAndToNamed(PageInformasiStunting
-                                      .routeName
-                                      .toString());
-                                },
-                                child: Text(
-                                  "Kembali",
-                                  style: TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      )
-                    }
-                },
-                colorButton: ColorApp.primary,
-              ),
-            ],
-          );
-        },
+            ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget Soal(String teksSoal, List<String> opsiJawaban) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: 20, top: 20),
-          child: ComponentTextPrimaryTittleBold(
-            teks: teksSoal,
-            colorText: Colors.black,
-            size: SizeApp.SizeTextHeader.sp,
-            textAlign: TextAlign.start,
-          ),
-        ),
-        RadioListTile(
-          title: ComponentTextPrimaryDescriptionRegular(
-            teks: opsiJawaban[0],
-            colorText: Colors.black,
-            size: SizeApp.SizeTextHeader.sp,
-          ),
-          value: "male",
-          groupValue: "gender",
-          onChanged: (value) {
-            setState(() {});
-          },
-        ),
-        RadioListTile(
-          title: ComponentTextPrimaryDescriptionRegular(
-            teks: "Kurang Dari 2 Tahun",
-            colorText: Colors.black,
-            size: SizeApp.SizeTextHeader.sp,
-          ),
-          value: "male",
-          groupValue: "gender",
-          onChanged: (value) {
-            setState(() {});
-          },
-        ),
-        RadioListTile(
-          title: ComponentTextPrimaryDescriptionRegular(
-            teks: "Kurang Dari 2 Tahun",
-            colorText: Colors.black,
-            size: SizeApp.SizeTextHeader.sp,
-          ),
-          value: "male",
-          groupValue: "gender",
-          onChanged: (value) {
-            setState(() {});
-          },
-        ),
-      ],
+class PageIdentifikasAnakStunting extends StatelessWidget {
+  static const String routeName = '/PageIdentifikasAnakStunting';
+
+  const PageIdentifikasAnakStunting({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return QuizScaffold(
+      quizType: QuizType.stunting,
+      title: 'Identifikasi Stunting',
+      subtitle: 'Skrining awal pertumbuhan tinggi dan berat badan',
+      questions: AppContent.buildSoalStunting(),
     );
   }
 }
