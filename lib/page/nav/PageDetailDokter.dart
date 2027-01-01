@@ -1,401 +1,396 @@
-import 'dart:math';
-
-import 'package:fit_help_app/component/ComponentButton.dart';
-import 'package:fit_help_app/component/ComponentText.dart';
+import 'package:fit_help_app/component/app_widgets.dart';
 import 'package:fit_help_app/controller/DokterController.dart';
+import 'package:fit_help_app/model/app_models.dart';
 import 'package:fit_help_app/page/PageCariDokterAnak.dart';
-import 'package:fit_help_app/util/list_color.dart';
-import 'package:fit_help_app/util/size.dart';
+import 'package:fit_help_app/page/nav/PageChat.dart';
+import 'package:fit_help_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_profile_picture/flutter_profile_picture.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class PageDetailDokter extends StatefulWidget {
-  static String? routeName = "/PageDetailDokter";
+  static const String routeName = '/PageDetailDokter';
+
+  const PageDetailDokter({super.key});
+
   @override
   State<PageDetailDokter> createState() => _PageDetailDokterState();
 }
 
-class KomentarUser {
-  String nama;
-  String komentar;
-
-  KomentarUser({
-    required this.nama,
-    required this.komentar,
-  });
-}
-
 class _PageDetailDokterState extends State<PageDetailDokter> {
-  final DoctorController doctorController = Get.put(DoctorController());
-  int generateRandomEvenNumber(int min, int max) {
-    final random = Random();
-    int range =
-        (max - min) ~/ 2; // Divide the range by 2 to generate even numbers
-    int randomNumber = min +
-        random.nextInt(range + 1) * 2; // Multiply by 2 to ensure even number
+  final DoctorController _doctorController = Get.find<DoctorController>();
 
-    return randomNumber;
-  }
+  static const List<DoctorReview> _fallbackReviews = [
+    DoctorReview(
+      nama: 'Siti Rahayu',
+      tanggal: '9 Jan 2027',
+      rating: 5,
+      komentar:
+          'Penjelasannya tenang, jelas, dan mudah diterapkan di rumah bersama keluarga.',
+    ),
+    DoctorReview(
+      nama: 'Rendra Saputra',
+      tanggal: '4 Jan 2027',
+      rating: 5,
+      komentar:
+          'Sangat sabar menjawab pertanyaan soal tumbuh kembang dan jadwal makan anak.',
+    ),
+  ];
 
-  List<KomentarUser> generateKomentarUsers(int count) {
-    final random = Random();
-    List<KomentarUser> komentarUsers = [];
-
-    for (int i = 0; i < count; i++) {
-      String randomName = randomNames[random.nextInt(randomNames.length)];
-      String randomFeedback =
-          randomFeedbacks[random.nextInt(randomFeedbacks.length)];
-
-      komentarUsers.add(KomentarUser(
-        nama: randomName,
-        komentar: randomFeedback,
-      ));
+  String _formatThousands(int value) {
+    final s = value.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      final posFromEnd = s.length - i;
+      buffer.write(s[i]);
+      if (posFromEnd > 1 && posFromEnd % 3 == 1) {
+        buffer.write('.');
+      }
     }
-
-    return komentarUsers;
+    return buffer.toString();
   }
-
-  List<String> randomNames = [
-    'Budi',
-    'Siti',
-    'Joko',
-    'Rini',
-    'Agus',
-    'Dewi',
-    'Eko',
-    'Lina',
-    'Rudi',
-    'Maya',
-  ];
-
-  List<String> randomFeedbacks = [
-    'Pelayanan dokter sangat baik, saya puas dengan penanganan yang diberikan.',
-    'Dokter anak yang luar biasa, sangat ramah dan teliti dalam menjelaskan.',
-    'Terima kasih kepada dokter anak yang membantu kesembuhan anak saya.',
-    'Saya merasa sangat nyaman dan percaya dengan kompetensi dokter anak ini.',
-    'Dokter yang sangat profesional dan memiliki empati yang tinggi terhadap anak-anak.',
-    'Dokter anak yang terpercaya, saya sangat merekomendasikannya.',
-  ];
-
-  List<KomentarUser> listKomentar = [];
 
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
-    ProfileDoctor profileDoctor = doctorController.getProfileDoctor();
+    final ProfileDoctor doctor = _doctorController.getProfileDoctor();
+    final isOnline = doctor.statusOnline == true;
+    final reviews = doctor.ulasan.isNotEmpty ? doctor.ulasan : _fallbackReviews;
 
-    listKomentar = generateKomentarUsers(generateRandomEvenNumber(1, 20));
     return Scaffold(
-      body: ScreenUtilInit(
-        builder: (context, child) {
-          return ListView(
-            shrinkWrap: true,
-            children: [
-              SizedBox(
-                height: 60,
-              ),
-              Stack(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const FitHelpPageHeader(
+              title: 'Profil Dokter',
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                ),
                 children: [
-                  Align(
-                    alignment: Alignment.bottomRight,
-                    child: Padding(
-                      padding: EdgeInsets.only(top: 45, right: 30, bottom: 30),
-                      child: Image.asset(
-                        profileDoctor.gambarDokter.toString(),
-                        fit: BoxFit.cover,
-                        width: 130,
-                        height: 130,
+                  // Foto besar 1:1 rapi dengan proporsi asli (cover).
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    child: Container(
+                      color: AppColors.primarySoft,
+                      child: AspectRatio(
+                        aspectRatio: 4 / 3,
+                        child: Image.asset(
+                          doctor.gambarDokter ?? '',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(
+                              Icons.person_outline,
+                              size: 64,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.only(left: 30.w),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.max,
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ComponentTextPrimaryTittleBold(
-                          teks: profileDoctor.namaDokter,
-                          textAlign: TextAlign.start,
-                          colorText: Colors.white,
-                          size: SizeApp.SizeTextHeader.sp,
+                  const SizedBox(height: AppSpacing.md),
+
+                  // Identitas & status dokter.
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OnlineStatusIndicator(isOnline: isOnline),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    doctor.namaDokter ?? '',
+                    style: AppText.title,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    doctor.jobDokter ?? 'Dokter Spesialis Anak',
+                    style: AppText.bodyLarge.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 16,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          doctor.rumahSakit,
+                          style: AppText.caption,
                         ),
-                        ComponentTextPrimaryDescriptionRegular(
-                          teks: "Dokter Spesialis Anak",
-                          textAlign: TextAlign.start,
-                          colorText: Colors.white,
-                          size: SizeApp.SizeTextDescription.sp,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule_outlined,
+                        size: 16,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          doctor.jadwal,
+                          style: AppText.caption,
                         ),
-                        SizedBox(
-                          height: 15.h,
-                        ),
-                        Container(
-                          width: 100.w,
-                          height: 30.h,
-                          child: Card(
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30)),
-                            color: Colors.white,
-                            child: Row(children: [
-                              Padding(
-                                padding: EdgeInsets.only(left: 10, right: 5),
-                                child: CircleAvatar(
-                                  radius: 5,
-                                  backgroundColor: Colors.green,
-                                ),
-                              ),
-                              ComponentTextPrimaryDescriptionRegular(
-                                teks: "Online",
-                                size: SizeApp.SizeTextDescription.sp,
-                              )
-                            ]),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Kotak statistik tunggal tanpa kartu di dalam kartu.
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                      horizontal: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: AppColors.border, width: 1),
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _StatColumn(
+                              value: '${_formatThousands(doctor.jumlahPasien)}+',
+                              label: 'Pasien',
+                            ),
                           ),
-                        ),
-                      ],
+                          const VerticalDivider(
+                            width: 1,
+                            thickness: 1,
+                            color: AppColors.border,
+                          ),
+                          Expanded(
+                            child: _StatColumn(
+                              value: '${doctor.tahunPengalaman} thn',
+                              label: 'Pengalaman',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Deskripsi dokter (angka pengalaman sama persis dengan kotak statistik).
+                  const Text('Deskripsi', style: AppText.sectionTitle),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    doctor.fullDeskripsi,
+                    style: AppText.bodyLarge.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Ulasan pasien.
+                  Text(
+                    'Ulasan Pasien (${reviews.length})',
+                    style: AppText.sectionTitle,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  ...reviews.map(
+                    (review) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: _ReviewItem(review: review),
                     ),
                   ),
                 ],
               ),
-              Card(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30.r)),
-                color: Colors.white,
-                child: Padding(
-                  padding: EdgeInsets.all(20.0.h),
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.max,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: Row(children: [
-                                    SizedBox(
-                                      width: 10.w,
-                                    ),
-                                    Icon(
-                                      Icons.person,
-                                      color: Colors.white,
-                                    ),
-                                    SizedBox(
-                                      width: 20.w,
-                                    ),
-                                    Column(
-                                      children: [
-                                        ComponentTextPrimaryTittleBold(
-                                          teks:
-                                              "${generateRandomEvenNumber(10, 1000)}+",
-                                          colorText: Colors.white,
-                                          size: SizeApp.SizeTextDescription.sp,
-                                        ),
-                                        ComponentTextPrimaryDescriptionRegular(
-                                          teks: "Pasien",
-                                          colorText: Colors.white,
-                                          size: SizeApp.SizeTextDescription.sp,
-                                        )
-                                      ],
-                                    ),
-                                    SizedBox(
-                                      width: 20.w,
-                                    ),
-                                  ]),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: Row(children: [
-                                    SizedBox(
-                                      width: 10.w,
-                                    ),
-                                    Icon(
-                                      Icons.local_post_office,
-                                      color: Colors.white,
-                                    ),
-                                    SizedBox(
-                                      width: 5.w,
-                                    ),
-                                    Column(
-                                      children: [
-                                        ComponentTextPrimaryTittleBold(
-                                          teks:
-                                              "${generateRandomEvenNumber(1, 10)}+ Tahun",
-                                          colorText: Colors.white,
-                                          size: SizeApp.SizeTextDescription.sp,
-                                        ),
-                                        ComponentTextPrimaryDescriptionRegular(
-                                          teks: "Pengalaman",
-                                          colorText: Colors.white,
-                                          size: SizeApp.SizeTextDescription.sp,
-                                        )
-                                      ],
-                                    ),
-                                  ]),
-                                ),
-                              ),
-                            )
-                          ],
-                        ),
-                        SizedBox(
-                          height: 25.h,
-                        ),
-                        ComponentTextPrimaryDescriptionBold(
-                          teks: "Deksripsi",
-                          size: SizeApp.SizeTextDescription.sp,
-                        ),
-                        SizedBox(
-                          height: 15.h,
-                        ),
-                        ComponentTextPrimaryDescriptionRegular(
-                          teks:
-                              "${profileDoctor.namaDokter} adalah seorang dokter anak yang berkomitmen untuk memberikan perawatan terbaik kepada anak-anak dan mendukung kesehatan mereka. Dengan lebih dari 10 tahun pengalaman dalam bidang...",
-                          size: SizeApp.SizeTextDescription.sp,
-                        ),
-                        SizedBox(
-                          height: 15.h,
-                        ),
-                        Row(
-                          children: [
-                            ComponentTextPrimaryDescriptionBold(
-                              teks: "Komentar Pasien",
-                              size: SizeApp.SizeTextDescription.sp,
-                            ),
-                            Expanded(child: Container()),
-                            ComponentTextPrimaryDescriptionRegular(
-                              teks: "Lihat lainnya",
-                              size: SizeApp.SizeTextDescription.sp,
-                              colorText: ColorApp.primary,
-                            ),
-                          ],
-                        ),
-                        SizedBox(
-                          height: 10.h,
-                        ),
-                        SizedBox(
-                          height: 90.h,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemBuilder: (context, index) {
-                              return KomentarPasien(
-                                  listKomentar[index].nama.toString(),
-                                  listKomentar[index].komentar.toString());
-                            },
-                          ),
-                        ),
-                        SizedBox(
-                          height: 30.h,
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                child: ElevatedButton(
-                                  onPressed: () {},
-                                  child: ComponentTextPrimaryTittleBold(
-                                    teks: "Konsultasi Online",
-                                    size: SizeApp.SizeTextDescription,
-                                    colorText: Colors.white,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                      backgroundColor: ColorApp.primary,
-                                      minimumSize: Size.fromHeight(55.h),
-                                      shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(10.r))),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 6.h,
-                            ),
-                            Expanded(
-                              child: SizedBox(
-                                child: ElevatedButton(
-                                  onPressed: () {},
-                                  child: ComponentTextPrimaryTittleBold(
-                                    teks: "Konsultasi Lansung",
-                                    size: SizeApp.SizeTextDescription,
-                                    colorText: Colors.white,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                      backgroundColor: ColorApp.primary,
-                                      minimumSize: Size.fromHeight(55.h),
-                                      shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(10.r))),
-                                ),
-                              ),
-                            )
-                          ],
-                        ),
-                        SizedBox(
-                          height: 30.h,
-                        ),
-                      ]),
+            ),
+
+            // Tombol konsultasi menempel rapi di bawah.
+            Container(
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(
+                  top: BorderSide(color: AppColors.border, width: 1),
                 ),
               ),
-            ],
-          );
-        },
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            _doctorController.setDoctor(doctor);
+                            Get.toNamed(PageChat.routeName);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 12,
+                            ),
+                          ),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Konsultasi Online',
+                              maxLines: 1,
+                              style: AppText.buttonCompact,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              showDirectConsultSheet(context, doctor),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 12,
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Konsultasi Langsung',
+                              maxLines: 1,
+                              style: AppText.buttonCompact.copyWith(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget KomentarPasien(String nama, String komentar) {
-    return Card(
-      color: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+class _StatColumn extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _StatColumn({
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: AppText.subtitle.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+              maxLines: 1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: AppText.micro,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewItem extends StatelessWidget {
+  final DoctorReview review;
+
+  const _ReviewItem({required this.review});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.border, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
+              InitialsAvatar(name: review.nama, size: 36),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      review.nama,
+                      style: AppText.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(review.tanggal, style: AppText.micro),
+                  ],
+                ),
+              ),
               Row(
-                mainAxisAlignment: MainAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  ProfilePicture(
-                    name: '$nama',
-                    radius: 10,
-                    fontsize: 5.sp,
-                    random: true,
+                  const Icon(
+                    Icons.star,
+                    size: 16,
+                    color: AppColors.accentYellow,
                   ),
-                  SizedBox(
-                    width: 10,
+                  const SizedBox(width: 4),
+                  Text(
+                    review.rating.toString(),
+                    style: AppText.caption.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  ComponentTextPrimaryDescriptionBold(
-                    teks: "$nama",
-                    size: SizeApp.SizeTextDescription.sp,
-                  )
                 ],
               ),
-              SizedBox(
-                width: 180,
-                child: Text(
-                  "$komentar",
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.start,
-                  style: GoogleFonts.poppins(
-                    fontSize: SizeApp.SizeTextButton.sp,
-                    fontWeight: FontWeight.normal,
-                    textStyle: TextStyle(color: Colors.black),
-                  ),
-                ),
-              )
-            ]),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            review.komentar,
+            style: AppText.body.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
       ),
     );
   }

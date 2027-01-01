@@ -1,273 +1,470 @@
-import 'package:fit_help_app/component/ComponentText.dart';
+import 'package:fit_help_app/component/app_widgets.dart';
 import 'package:fit_help_app/controller/DokterController.dart';
+import 'package:fit_help_app/data/app_content.dart';
+import 'package:fit_help_app/model/app_models.dart';
+import 'package:fit_help_app/page/nav/PageChat.dart';
 import 'package:fit_help_app/page/nav/PageDetailDokter.dart';
-import 'package:fit_help_app/util/list_color.dart';
-import 'package:fit_help_app/util/size.dart';
+import 'package:fit_help_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+/// Lembar bawah konfirmasi janji konsultasi langsung (dipakai bersama oleh
+/// halaman daftar dokter dan detail dokter).
+Future<void> showDirectConsultSheet(
+  BuildContext context,
+  ProfileDoctor doctor,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    builder: (sheetContext) {
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Konsultasi Langsung',
+                style: AppText.sectionTitle,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Datang ke lokasi praktik untuk pemeriksaan tinggi, berat badan, dan konsultasi langsung bersama dokter.',
+                style: AppText.body.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.border, width: 1),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      doctor.namaDokter ?? '',
+                      style: AppText.bodyStrong,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            doctor.rumahSakit,
+                            style: AppText.caption,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule_outlined,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            doctor.jadwal,
+                            style: AppText.caption,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  showAppMessage(
+                    context,
+                    'Permintaan jadwal dengan ${doctor.namaDokter} dicatat.',
+                  );
+                },
+                child: const Text('Ajukan Jadwal Kunjungan'),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class PageCariDokter extends StatefulWidget {
-  static String? routeName = "/PageCariDokter";
+  static const String routeName = '/PageCariDokter';
+
+  const PageCariDokter({super.key});
+
   @override
   State<PageCariDokter> createState() => _PageCariDokterState();
 }
 
-class ModelMenu {
-  String? name;
-  String? assetPath;
-  ModelMenu(this.name, this.assetPath);
-}
-
-List<ModelMenu> listMenu = [
-  ModelMenu("Konsultasi", "assets/ic_chat.png"),
-  ModelMenu("Identifikasi Kesehatan Anak", "assets/ic_therapy.png"),
-];
-
-List<ModelMenu> listMenuBottom = [
-  ModelMenu("Apa itu Stunting", "assets/ic_therapy.png"),
-  ModelMenu("Gejala Stunting", "assets/ic_gejala_stunting.png"),
-];
-
-class ProfileDoctor {
-  String? namaDokter;
-  String? jobDokter;
-  String? gambarDokter;
-  bool? statusOnline;
-  ProfileDoctor(
-      this.namaDokter, this.jobDokter, this.gambarDokter, this.statusOnline);
-}
-
 class _PageCariDokterState extends State<PageCariDokter> {
-  List<ProfileDoctor> doctors = [
-    ProfileDoctor('dr. Klara Yuliarti, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_1.png', null),
-    ProfileDoctor('dr. Rifan Fauzie, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_2.png', null),
-    ProfileDoctor('dr. Dimple Gobind Nagrani, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_3.png', null),
-    ProfileDoctor('dr. Adila Nurhadiya, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_4.png', null),
-    ProfileDoctor('dr. Anne Dian Rachmawati, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_5.png', null),
-    ProfileDoctor('dr. Dicky Santosa, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_6.png', null),
-    ProfileDoctor('dr. Chandni P. Daryanani, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_7.png', null),
-    ProfileDoctor('dr. Diah Asri Wulandari, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_8.png', null),
-    ProfileDoctor('dr. Aris Primadi, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_9.png', null),
-    ProfileDoctor('dr. Dinna Meinardaniawati, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_10.png', null),
-    ProfileDoctor('dr. Almira Aliyannissa, Sp.A', 'Dokter Spesialis Anak',
-        'assets/img_11.png', null),
-  ];
-  final DoctorController doctorController = Get.put(DoctorController());
+  final DoctorController _doctorController = Get.find<DoctorController>();
+  final TextEditingController _searchController = TextEditingController();
+  bool _onlyOnline = false;
 
-  Widget itemSearchDoctor(
-      {String? idDoctor,
-      String? nameDoctor,
-      String? job,
-      String? gambarDokter}) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
-      color: Colors.white,
-      child: Row(children: [
-        SizedBox(
-          width: 10,
-        ),
-        Image.asset(
-          gambarDokter.toString(),
-          height: 50.h,
-        ),
-        SizedBox(
-          width: 10,
-        ),
-        Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            ComponentTextPrimaryTittleBold(
-              teks: "${nameDoctor}",
-            ),
-            ComponentTextPrimaryTittleRegular(
-              teks: "${job}",
-            ),
-            Container(
-              width: 100.w,
-              height: 30.h,
-              child: Card(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30)),
-                color: Colors.white,
-                child: Row(children: [
-                  Padding(
-                    padding: EdgeInsets.only(left: 10, right: 5),
-                    child: CircleAvatar(
-                      radius: 5,
-                      backgroundColor: Colors.green,
-                    ),
-                  ),
-                  ComponentTextPrimaryDescriptionRegular(
-                    teks: "Online",
-                    size: SizeApp.SizeTextDescription.sp,
-                  )
-                ]),
-              ),
-            ),
-            SizedBox(
-              width: 180.w,
-              child: Row(
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      child: ComponentTextPrimaryTittleBold(
-                        teks: "Konsultasi Online",
-                        size: SizeApp.SizeTextButton.sp,
-                        colorText: Colors.white,
-                        textAlign: TextAlign.center,
-                      ),
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: ColorApp.primary,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r))),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 6.h,
-                  ),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      child: ComponentTextPrimaryTittleBold(
-                        teks: "Konsultasi Lansung",
-                        size: SizeApp.SizeTextButton.sp,
-                        colorText: Colors.white,
-                        textAlign: TextAlign.center,
-                      ),
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: ColorApp.primary,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r))),
-                    ),
-                  )
-                ],
-              ),
-            ),
-          ],
-        )
-      ]),
-    );
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<ProfileDoctor> get _filteredDoctors {
+    final query = _searchController.text.trim().toLowerCase();
+    return AppContent.doctors.where((doctor) {
+      if (_onlyOnline && doctor.statusOnline != true) return false;
+      if (query.isEmpty) return true;
+      final name = (doctor.namaDokter ?? '').toLowerCase();
+      final job = (doctor.jobDokter ?? '').toLowerCase();
+      final hospital = doctor.rumahSakit.toLowerCase();
+      return name.contains(query) ||
+          job.contains(query) ||
+          hospital.contains(query);
+    }).toList(growable: false);
   }
 
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
+    final filtered = _filteredDoctors;
+
     return Scaffold(
-      body: ScreenUtilInit(
-        builder: (context, child) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(10.0),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FitHelpPageHeader(
+              title: 'Cari Dokter Anak',
+              subtitle: 'Pilih dokter untuk konsultasi online atau langsung',
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                style: AppText.bodyLarge,
+                decoration: InputDecoration(
+                  hintText: 'Cari nama dokter atau klinik...',
+                  prefixIcon: const Icon(
+                    Icons.search_outlined,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Hapus pencarian',
                           onPressed: () {
-                            Navigator.of(context).pop();
+                            _searchController.clear();
+                            setState(() {});
                           },
-                          icon: Icon(
-                            Icons.arrow_back,
-                            color: Colors.white,
-                          )),
-                      ComponentTextPrimaryTittleBold(
-                        teks: "Temukan Dokter Anak Anda",
-                        size: SizeApp.SizeTextHeader.sp,
-                        colorText: Colors.white,
-                      ),
-                    ],
+                          icon: const Icon(
+                            Icons.close_outlined,
+                            size: 20,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
+                children: [
+                  _FilterChip(
+                    label: 'Semua (${AppContent.doctors.length})',
+                    selected: !_onlyOnline,
+                    onTap: () => setState(() => _onlyOnline = false),
                   ),
-                  SizedBox(
-                    height: 15,
+                  const SizedBox(width: AppSpacing.xs),
+                  _FilterChip(
+                    label: 'Online (${AppContent.onlineDoctors.length})',
+                    selected: _onlyOnline,
+                    onTap: () => setState(() => _onlyOnline = true),
                   ),
-                  RoundedSearchBar(),
-                  ComponentTextPrimaryDescriptionRegular(
-                    teks:
-                        "Mencegah stunting adalah upaya penting untuk menghindari terhambatnya pertumbuhan fisik dan perkembangan anak akibat kekurangan gizi",
-                    size: (SizeApp.SizeTextDescription - 5).sp,
-                    colorText: Colors.white,
-                  ),
-                  SizedBox(
-                    height: 30,
-                  ),
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: PageScrollPhysics(),
-                    itemCount: doctors.length,
-                    itemBuilder: (context, index) {
-                      ProfileDoctor doctor = doctors[index];
-                      return GestureDetector(
-                        onTap: () {
-                          doctorController.setProfileDoctor(
-                              doctors[index].namaDokter.toString(),
-                              "Dokter Spesialis Anak",
-                              doctors[index].gambarDokter.toString(),
-                              true);
-                          Get.toNamed(PageDetailDokter.routeName.toString());
-                        },
-                        child: itemSearchDoctor(
-                            idDoctor:
-                                '', // Provide the appropriate idDoctor value if needed
-                            nameDoctor: doctor.namaDokter,
-                            job: doctor.jobDokter,
-                            gambarDokter: doctor.gambarDokter),
-                      );
-                    },
-                  )
                 ],
               ),
             ),
-          );
-        },
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.search_off_outlined,
+                              size: 40,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            const Text(
+                              'Dokter tidak ditemukan',
+                              style: AppText.subtitle,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Coba ubah kata kunci pencarian atau tampilkan semua dokter.',
+                              textAlign: TextAlign.center,
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.xxs,
+                        AppSpacing.md,
+                        AppSpacing.xl,
+                      ),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: AppSpacing.sm),
+                      itemBuilder: (context, index) {
+                        final doctor = filtered[index];
+                        return _DoctorListCard(
+                          doctor: doctor,
+                          onOpenDetail: () {
+                            _doctorController.setDoctor(doctor);
+                            Get.toNamed(PageDetailDokter.routeName);
+                          },
+                          onConsultOnline: () {
+                            _doctorController.setDoctor(doctor);
+                            Get.toNamed(PageChat.routeName);
+                          },
+                          onConsultDirect: () =>
+                              showDirectConsultSheet(context, doctor),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class RoundedSearchBar extends StatelessWidget {
-  RoundedSearchBar({this.textEditing});
-  TextEditingController? textEditing;
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        //   Get.toNamed(PageTelusuriProduk.routeName.toString());
-      },
-      child: Card(
-          color: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.search,
-                  color: ColorApp.primary,
-                ),
-                SizedBox(
-                  width: 10,
-                ),
-                Text("Cari Dokter"),
-              ],
+    return Material(
+      color: selected ? AppColors.primary : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.border,
+          width: 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppText.caption.copyWith(
+              color: selected ? Colors.white : AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
             ),
-          )),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DoctorListCard extends StatelessWidget {
+  final ProfileDoctor doctor;
+  final VoidCallback onOpenDetail;
+  final VoidCallback onConsultOnline;
+  final VoidCallback onConsultDirect;
+
+  const _DoctorListCard({
+    required this.doctor,
+    required this.onOpenDetail,
+    required this.onConsultOnline,
+    required this.onConsultDirect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isOnline = doctor.statusOnline == true;
+
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: const BorderSide(color: AppColors.border, width: 1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpenDetail,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    child: SizedBox(
+                      width: 76,
+                      height: 76,
+                      child: Image.asset(
+                        doctor.gambarDokter ?? '',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: AppColors.primarySoft,
+                          child: const Icon(
+                            Icons.person_outline,
+                            color: AppColors.primary,
+                            size: 32,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          doctor.namaDokter ?? '',
+                          style: AppText.bodyStrong,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          doctor.jobDokter ?? '',
+                          style: AppText.caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            OnlineStatusIndicator(
+                              isOnline: isOnline,
+                              compact: true,
+                            ),
+                            Text(
+                              '${doctor.tahunPengalaman} thn pengalaman',
+                              style: AppText.micro,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              // Dua tombol dalam satu baris tanpa teks terpotong.
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: onConsultOnline,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, AppSpacing.minTouch),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
+                      ),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Konsultasi Online',
+                          maxLines: 1,
+                          style: AppText.buttonCompact,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onConsultDirect,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, AppSpacing.minTouch),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Konsultasi Langsung',
+                          maxLines: 1,
+                          style: AppText.buttonCompact.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
